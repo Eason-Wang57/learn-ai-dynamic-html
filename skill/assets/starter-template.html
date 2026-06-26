@@ -1,0 +1,542 @@
+<!doctype html>
+<html lang="{{LANG_CODE}}">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{TOPIC}} - AI Interactive Lesson</title>
+  <style>
+    :root {
+      --ink: #18202f;
+      --muted: #667085;
+      --paper: #f7f9fc;
+      --panel: #ffffff;
+      --line: #d8e0ec;
+      --accent: #0f8b8d;
+      --accent-strong: #0a6f71;
+      --warm: #f4b942;
+      --danger: #d94f45;
+      --ok: #2d9d78;
+      --shadow: 0 14px 36px rgba(24, 32, 47, 0.11);
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: var(--paper);
+      color: var(--ink);
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      letter-spacing: 0;
+    }
+
+    button, input { font: inherit; }
+
+    .app {
+      min-height: 100vh;
+      display: grid;
+      grid-template-rows: auto auto 1fr;
+    }
+
+    header {
+      padding: 24px clamp(18px, 4vw, 48px) 16px;
+      background: #ffffff;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .topline {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: clamp(1.55rem, 2.4vw, 2.45rem);
+      line-height: 1.12;
+    }
+
+    .level {
+      color: var(--accent-strong);
+      background: #e7f4f2;
+      border: 1px solid #b9ddda;
+      padding: 7px 10px;
+      border-radius: 999px;
+      font-weight: 700;
+      font-size: 0.88rem;
+      white-space: nowrap;
+    }
+
+    .objective {
+      max-width: 880px;
+      margin: 10px 0 0;
+      color: var(--muted);
+      font-size: 1rem;
+      line-height: 1.55;
+    }
+
+    .tabs {
+      display: flex;
+      gap: 8px;
+      padding: 12px clamp(18px, 4vw, 48px);
+      background: #ffffff;
+      border-bottom: 1px solid var(--line);
+      overflow-x: auto;
+    }
+
+    .tab {
+      border: 1px solid var(--line);
+      background: #ffffff;
+      color: var(--ink);
+      border-radius: 8px;
+      min-height: 38px;
+      padding: 0 13px;
+      cursor: pointer;
+      font-weight: 700;
+    }
+
+    .tab[aria-selected="true"] {
+      background: var(--accent);
+      color: #ffffff;
+      border-color: var(--accent);
+    }
+
+    main {
+      padding: clamp(18px, 4vw, 48px);
+    }
+
+    .workspace {
+      display: grid;
+      grid-template-columns: minmax(0, 1.45fr) minmax(260px, 0.65fr);
+      gap: 18px;
+      align-items: start;
+    }
+
+    .panel {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      box-shadow: var(--shadow);
+    }
+
+    .visual {
+      min-height: 480px;
+      padding: clamp(16px, 3vw, 28px);
+    }
+
+    .side {
+      padding: 18px;
+      position: sticky;
+      top: 16px;
+    }
+
+    .mode { display: none; }
+    .mode.active { display: block; }
+
+    h2 {
+      margin: 0 0 12px;
+      font-size: 1.25rem;
+    }
+
+    p {
+      line-height: 1.6;
+      color: var(--muted);
+    }
+
+    .concept-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 12px;
+      margin-top: 20px;
+    }
+
+    .mini-card {
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 14px;
+      background: #fbfdff;
+    }
+
+    .mini-card strong {
+      display: block;
+      margin-bottom: 6px;
+    }
+
+    .network {
+      width: 100%;
+      height: min(58vh, 520px);
+      min-height: 360px;
+    }
+
+    .node {
+      fill: #ffffff;
+      stroke: var(--accent);
+      stroke-width: 3;
+    }
+
+    .node.hot {
+      fill: #fff5d7;
+      stroke: var(--warm);
+    }
+
+    .edge {
+      stroke: #9cb2c8;
+      stroke-width: 3;
+      opacity: 0.65;
+    }
+
+    .edge.active {
+      stroke: var(--accent);
+      opacity: 1;
+    }
+
+    .label {
+      fill: var(--ink);
+      font-size: 15px;
+      font-weight: 700;
+      text-anchor: middle;
+      dominant-baseline: middle;
+      pointer-events: none;
+    }
+
+    .control {
+      display: grid;
+      gap: 8px;
+      margin: 14px 0;
+    }
+
+    .control label {
+      color: var(--ink);
+      font-weight: 700;
+      display: flex;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--accent);
+    }
+
+    .metric {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+      margin: 18px 0;
+    }
+
+    .metric div {
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 12px;
+      background: #fbfdff;
+    }
+
+    .metric span {
+      display: block;
+      color: var(--muted);
+      font-size: 0.84rem;
+    }
+
+    .metric strong {
+      font-size: 1.35rem;
+    }
+
+    .action-row {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-top: 14px;
+    }
+
+    .button {
+      border: 0;
+      background: var(--accent);
+      color: #ffffff;
+      min-height: 40px;
+      border-radius: 8px;
+      padding: 0 14px;
+      cursor: pointer;
+      font-weight: 800;
+    }
+
+    .button.secondary {
+      background: #edf2f7;
+      color: var(--ink);
+      border: 1px solid var(--line);
+    }
+
+    .quiz {
+      display: grid;
+      gap: 12px;
+    }
+
+    .question {
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 14px;
+      background: #fbfdff;
+    }
+
+    .answers {
+      display: grid;
+      gap: 8px;
+      margin-top: 10px;
+    }
+
+    .answer {
+      text-align: left;
+      border: 1px solid var(--line);
+      background: #ffffff;
+      border-radius: 8px;
+      padding: 10px 12px;
+      cursor: pointer;
+    }
+
+    .answer.correct {
+      border-color: var(--ok);
+      background: #eaf8f2;
+    }
+
+    .answer.wrong {
+      border-color: var(--danger);
+      background: #fff0ee;
+    }
+
+    .recap-list {
+      display: grid;
+      gap: 10px;
+      padding-left: 20px;
+      color: var(--muted);
+      line-height: 1.55;
+    }
+
+    .live-note {
+      min-height: 90px;
+      border-left: 4px solid var(--accent);
+      background: #eef8f7;
+      padding: 12px;
+      color: var(--ink);
+      line-height: 1.55;
+    }
+
+    @media (max-width: 860px) {
+      .workspace {
+        grid-template-columns: 1fr;
+      }
+
+      .side {
+        position: static;
+      }
+
+      .concept-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header>
+      <div class="topline">
+        <h1>{{TOPIC}}</h1>
+        <span class="level">{{LEVEL_LABEL}}</span>
+      </div>
+      <p class="objective">{{OBJECTIVE}}</p>
+    </header>
+
+    <nav class="tabs" aria-label="Lesson modes">
+      <button class="tab" aria-selected="true" data-mode="concept">Concept</button>
+      <button class="tab" aria-selected="false" data-mode="play">Play</button>
+      <button class="tab" aria-selected="false" data-mode="check">Check</button>
+      <button class="tab" aria-selected="false" data-mode="recap">Recap</button>
+    </nav>
+
+    <main>
+      <div class="workspace">
+        <section class="panel visual">
+          <div class="mode active" id="concept">
+            <h2>{{CONCEPT_TITLE}}</h2>
+            <p>{{CONCEPT_COPY}}</p>
+            <div class="concept-grid">
+              <div class="mini-card">
+                <strong>{{CARD_1_TITLE}}</strong>
+                <p>{{CARD_1_COPY}}</p>
+              </div>
+              <div class="mini-card">
+                <strong>{{CARD_2_TITLE}}</strong>
+                <p>{{CARD_2_COPY}}</p>
+              </div>
+              <div class="mini-card">
+                <strong>{{CARD_3_TITLE}}</strong>
+                <p>{{CARD_3_COPY}}</p>
+              </div>
+            </div>
+          </div>
+
+          <div class="mode" id="play">
+            <h2>{{PLAY_TITLE}}</h2>
+            <svg class="network" viewBox="0 0 760 440" role="img" aria-label="Interactive AI concept diagram">
+              <line class="edge active" x1="160" y1="110" x2="380" y2="90"></line>
+              <line class="edge" x1="160" y1="220" x2="380" y2="220"></line>
+              <line class="edge active" x1="160" y1="330" x2="380" y2="350"></line>
+              <line class="edge active" x1="380" y1="90" x2="600" y2="220"></line>
+              <line class="edge" x1="380" y1="220" x2="600" y2="220"></line>
+              <line class="edge active" x1="380" y1="350" x2="600" y2="220"></line>
+              <circle class="node" cx="160" cy="110" r="42"></circle>
+              <circle class="node hot" cx="160" cy="220" r="42"></circle>
+              <circle class="node" cx="160" cy="330" r="42"></circle>
+              <circle class="node hot" cx="380" cy="90" r="46"></circle>
+              <circle class="node" cx="380" cy="220" r="46"></circle>
+              <circle class="node hot" cx="380" cy="350" r="46"></circle>
+              <circle class="node hot" cx="600" cy="220" r="54"></circle>
+              <text class="label" x="160" y="110">Input</text>
+              <text class="label" x="160" y="220">Signal</text>
+              <text class="label" x="160" y="330">Context</text>
+              <text class="label" x="380" y="90">Mix</text>
+              <text class="label" x="380" y="220">Filter</text>
+              <text class="label" x="380" y="350">Memory</text>
+              <text class="label" x="600" y="220">Output</text>
+            </svg>
+          </div>
+
+          <div class="mode" id="check">
+            <h2>{{CHECK_TITLE}}</h2>
+            <div class="quiz" id="quiz"></div>
+          </div>
+
+          <div class="mode" id="recap">
+            <h2>{{RECAP_TITLE}}</h2>
+            <ul class="recap-list">
+              <li>{{RECAP_1}}</li>
+              <li>{{RECAP_2}}</li>
+              <li>{{RECAP_3}}</li>
+            </ul>
+          </div>
+        </section>
+
+        <aside class="panel side">
+          <h2>{{CONTROL_TITLE}}</h2>
+          <div class="control">
+            <label for="signal">{{SLIDER_1_LABEL}} <span id="signalValue">60%</span></label>
+            <input id="signal" type="range" min="0" max="100" value="60">
+          </div>
+          <div class="control">
+            <label for="noise">{{SLIDER_2_LABEL}} <span id="noiseValue">25%</span></label>
+            <input id="noise" type="range" min="0" max="100" value="25">
+          </div>
+          <div class="metric">
+            <div>
+              <span>{{METRIC_1_LABEL}}</span>
+              <strong id="clarity">0.68</strong>
+            </div>
+            <div>
+              <span>{{METRIC_2_LABEL}}</span>
+              <strong id="confidence">0.61</strong>
+            </div>
+          </div>
+          <p class="live-note" id="liveNote">{{LIVE_NOTE}}</p>
+          <div class="action-row">
+            <button class="button" id="animateBtn">{{PRIMARY_ACTION}}</button>
+            <button class="button secondary" id="resetBtn">{{SECONDARY_ACTION}}</button>
+          </div>
+        </aside>
+      </div>
+    </main>
+  </div>
+
+  <script>
+    const tabs = Array.from(document.querySelectorAll(".tab"));
+    const modes = Array.from(document.querySelectorAll(".mode"));
+    const signal = document.querySelector("#signal");
+    const noise = document.querySelector("#noise");
+    const signalValue = document.querySelector("#signalValue");
+    const noiseValue = document.querySelector("#noiseValue");
+    const clarity = document.querySelector("#clarity");
+    const confidence = document.querySelector("#confidence");
+    const liveNote = document.querySelector("#liveNote");
+    const animateBtn = document.querySelector("#animateBtn");
+    const resetBtn = document.querySelector("#resetBtn");
+    const hotNodes = Array.from(document.querySelectorAll(".node.hot"));
+    const activeEdges = Array.from(document.querySelectorAll(".edge.active"));
+
+    const quiz = {{QUIZ_JSON}};
+
+    function setMode(name) {
+      tabs.forEach((tab) => tab.setAttribute("aria-selected", String(tab.dataset.mode === name)));
+      modes.forEach((mode) => mode.classList.toggle("active", mode.id === name));
+    }
+
+    function updateSimulation() {
+      const s = Number(signal.value) / 100;
+      const n = Number(noise.value) / 100;
+      const clarityScore = Math.max(0.05, Math.min(0.99, 0.18 + s * 0.72 - n * 0.28));
+      const confidenceScore = Math.max(0.05, Math.min(0.99, 0.22 + s * 0.55 - n * 0.18));
+      signalValue.textContent = `${Math.round(s * 100)}%`;
+      noiseValue.textContent = `${Math.round(n * 100)}%`;
+      clarity.textContent = clarityScore.toFixed(2);
+      confidence.textContent = confidenceScore.toFixed(2);
+      hotNodes.forEach((node, index) => {
+        node.style.transformOrigin = "center";
+        node.style.transform = `scale(${1 + clarityScore * 0.12 + index * 0.01})`;
+      });
+      activeEdges.forEach((edge) => {
+        edge.style.strokeWidth = String(2 + confidenceScore * 5);
+      });
+      if (clarityScore > 0.72) {
+        liveNote.textContent = "{{NOTE_HIGH}}";
+      } else if (clarityScore < 0.35) {
+        liveNote.textContent = "{{NOTE_LOW}}";
+      } else {
+        liveNote.textContent = "{{NOTE_MID}}";
+      }
+    }
+
+    function renderQuiz() {
+      const root = document.querySelector("#quiz");
+      root.innerHTML = "";
+      quiz.forEach((item, index) => {
+        const box = document.createElement("section");
+        box.className = "question";
+        const title = document.createElement("strong");
+        title.textContent = `${index + 1}. ${item.question}`;
+        const answers = document.createElement("div");
+        answers.className = "answers";
+        item.answers.forEach((answer, answerIndex) => {
+          const button = document.createElement("button");
+          button.className = "answer";
+          button.textContent = answer;
+          button.addEventListener("click", () => {
+            Array.from(answers.children).forEach((child) => {
+              child.classList.remove("correct", "wrong");
+            });
+            button.classList.add(answerIndex === item.correct ? "correct" : "wrong");
+          });
+          answers.appendChild(button);
+        });
+        box.append(title, answers);
+        root.appendChild(box);
+      });
+    }
+
+    tabs.forEach((tab) => tab.addEventListener("click", () => setMode(tab.dataset.mode)));
+    signal.addEventListener("input", updateSimulation);
+    noise.addEventListener("input", updateSimulation);
+    animateBtn.addEventListener("click", () => {
+      signal.value = Math.min(100, Number(signal.value) + 12);
+      noise.value = Math.max(0, Number(noise.value) - 8);
+      updateSimulation();
+    });
+    resetBtn.addEventListener("click", () => {
+      signal.value = 60;
+      noise.value = 25;
+      updateSimulation();
+    });
+
+    renderQuiz();
+    updateSimulation();
+  </script>
+</body>
+</html>

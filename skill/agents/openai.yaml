@@ -1,0 +1,4 @@
+interface:
+  display_name: "AI Dynamic HTML Tutor"
+  short_description: "用交互式动态 HTML 学习 AI 概念"
+  default_prompt: "Use $learn-ai-dynamic-html to teach me an AI concept with an interactive HTML lesson."

@@ -1,0 +1,774 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Multi-Agent Systems - 互动学习课件</title>
+  <style>
+    :root {
+      --ink: #172033;
+      --muted: #657085;
+      --paper: #f6f8fb;
+      --panel: #ffffff;
+      --line: #d9e1ec;
+      --accent: #0f8b8d;
+      --accent-2: #f2a541;
+      --accent-3: #6f5cc2;
+      --ok: #27856b;
+      --bad: #cf4f46;
+      --soft: #eef8f7;
+      --shadow: 0 16px 42px rgba(23, 32, 51, 0.12);
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: var(--paper);
+      color: var(--ink);
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      letter-spacing: 0;
+    }
+
+    button, input { font: inherit; }
+
+    .app {
+      min-height: 100vh;
+      display: grid;
+      grid-template-rows: auto auto 1fr;
+    }
+
+    header {
+      padding: 24px clamp(18px, 4vw, 46px) 16px;
+      background: #ffffff;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .topline {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      flex-wrap: wrap;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: clamp(1.55rem, 2.5vw, 2.45rem);
+      line-height: 1.12;
+    }
+
+    .badge {
+      border: 1px solid #b9ddda;
+      background: #e7f4f2;
+      color: #0a6f71;
+      padding: 7px 11px;
+      border-radius: 999px;
+      font-size: 0.88rem;
+      font-weight: 800;
+      white-space: nowrap;
+    }
+
+    .objective {
+      max-width: 920px;
+      margin: 10px 0 0;
+      color: var(--muted);
+      line-height: 1.58;
+    }
+
+    .tabs {
+      display: flex;
+      gap: 8px;
+      padding: 12px clamp(18px, 4vw, 46px);
+      overflow-x: auto;
+      background: #ffffff;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .tab {
+      min-height: 38px;
+      padding: 0 13px;
+      border: 1px solid var(--line);
+      background: #ffffff;
+      color: var(--ink);
+      border-radius: 8px;
+      cursor: pointer;
+      font-weight: 800;
+      white-space: nowrap;
+    }
+
+    .tab[aria-selected="true"] {
+      border-color: var(--accent);
+      background: var(--accent);
+      color: #ffffff;
+    }
+
+    main {
+      padding: clamp(18px, 4vw, 46px);
+    }
+
+    .workspace {
+      display: grid;
+      grid-template-columns: minmax(0, 1.45fr) minmax(286px, 0.66fr);
+      gap: 18px;
+      align-items: start;
+    }
+
+    .panel {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      box-shadow: var(--shadow);
+    }
+
+    .visual {
+      min-height: 560px;
+      padding: clamp(16px, 3vw, 28px);
+    }
+
+    .side {
+      padding: 18px;
+      position: sticky;
+      top: 16px;
+    }
+
+    .mode { display: none; }
+    .mode.active { display: block; }
+
+    h2 {
+      margin: 0 0 12px;
+      font-size: 1.22rem;
+    }
+
+    p {
+      color: var(--muted);
+      line-height: 1.62;
+    }
+
+    .concept-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 12px;
+      margin-top: 18px;
+    }
+
+    .mini-card {
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 14px;
+      background: #fbfdff;
+    }
+
+    .mini-card strong {
+      display: block;
+      margin-bottom: 7px;
+    }
+
+    .diagram-wrap {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: 14px;
+    }
+
+    .agent-map {
+      width: 100%;
+      height: min(58vh, 540px);
+      min-height: 395px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: #fbfdff;
+    }
+
+    .agent-node {
+      fill: #ffffff;
+      stroke-width: 3;
+      cursor: pointer;
+      transition: transform 180ms ease, filter 180ms ease;
+    }
+
+    .agent-node.active {
+      filter: drop-shadow(0 9px 12px rgba(15, 139, 141, 0.2));
+    }
+
+    .agent-node.planner { stroke: var(--accent); }
+    .agent-node.researcher { stroke: var(--accent-2); }
+    .agent-node.builder { stroke: var(--accent-3); }
+    .agent-node.critic { stroke: #ce5a67; }
+    .agent-node.synthesizer { stroke: #2c8b57; }
+
+    .flow {
+      stroke: #9baabd;
+      stroke-width: 3;
+      fill: none;
+      marker-end: url(#arrow);
+      opacity: 0.55;
+    }
+
+    .flow.active {
+      stroke: var(--accent);
+      stroke-width: 5;
+      opacity: 1;
+    }
+
+    .node-label {
+      fill: var(--ink);
+      font-size: 15px;
+      font-weight: 800;
+      text-anchor: middle;
+      dominant-baseline: middle;
+      pointer-events: none;
+    }
+
+    .node-sub {
+      fill: var(--muted);
+      font-size: 12px;
+      font-weight: 700;
+      text-anchor: middle;
+      pointer-events: none;
+    }
+
+    .message-log {
+      display: grid;
+      gap: 8px;
+      margin-top: 12px;
+    }
+
+    .message {
+      display: grid;
+      grid-template-columns: 96px 1fr;
+      gap: 10px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 10px;
+      background: #ffffff;
+    }
+
+    .message b {
+      color: var(--ink);
+    }
+
+    .message span {
+      color: var(--muted);
+      line-height: 1.45;
+    }
+
+    .control {
+      display: grid;
+      gap: 8px;
+      margin: 14px 0;
+    }
+
+    .control label {
+      display: flex;
+      justify-content: space-between;
+      gap: 10px;
+      color: var(--ink);
+      font-weight: 800;
+    }
+
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--accent);
+    }
+
+    .toggle-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin: 14px 0;
+    }
+
+    .toggle {
+      min-height: 39px;
+      border: 1px solid var(--line);
+      background: #ffffff;
+      border-radius: 8px;
+      cursor: pointer;
+      font-weight: 800;
+      color: var(--ink);
+    }
+
+    .toggle[aria-pressed="true"] {
+      background: #eef8f7;
+      border-color: var(--accent);
+      color: #0a6f71;
+    }
+
+    .metric {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+      margin: 16px 0;
+    }
+
+    .metric div {
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 12px;
+      background: #fbfdff;
+    }
+
+    .metric span {
+      display: block;
+      color: var(--muted);
+      font-size: 0.84rem;
+    }
+
+    .metric strong {
+      font-size: 1.28rem;
+    }
+
+    .live-note {
+      min-height: 104px;
+      border-left: 4px solid var(--accent);
+      background: var(--soft);
+      padding: 12px;
+      color: var(--ink);
+      line-height: 1.55;
+    }
+
+    .action-row {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-top: 14px;
+    }
+
+    .button {
+      min-height: 40px;
+      border: 0;
+      border-radius: 8px;
+      padding: 0 14px;
+      background: var(--accent);
+      color: #ffffff;
+      cursor: pointer;
+      font-weight: 850;
+    }
+
+    .button.secondary {
+      border: 1px solid var(--line);
+      background: #eef2f7;
+      color: var(--ink);
+    }
+
+    .stage {
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 14px;
+      background: #fbfdff;
+      margin-top: 12px;
+    }
+
+    .stage strong {
+      display: block;
+      margin-bottom: 8px;
+    }
+
+    .quiz {
+      display: grid;
+      gap: 12px;
+    }
+
+    .question {
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 14px;
+      background: #fbfdff;
+    }
+
+    .answers {
+      display: grid;
+      gap: 8px;
+      margin-top: 10px;
+    }
+
+    .answer {
+      text-align: left;
+      border: 1px solid var(--line);
+      background: #ffffff;
+      border-radius: 8px;
+      padding: 10px 12px;
+      cursor: pointer;
+    }
+
+    .answer.correct {
+      border-color: var(--ok);
+      background: #eaf8f2;
+    }
+
+    .answer.wrong {
+      border-color: var(--bad);
+      background: #fff0ee;
+    }
+
+    .recap-list {
+      color: var(--muted);
+      line-height: 1.6;
+      display: grid;
+      gap: 10px;
+      padding-left: 20px;
+    }
+
+    @media (max-width: 900px) {
+      .workspace {
+        grid-template-columns: 1fr;
+      }
+
+      .side {
+        position: static;
+      }
+
+      .concept-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .message {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header>
+      <div class="topline">
+        <h1>Multi-Agent Systems 多智能体系统</h1>
+        <span class="badge">互动课件 · 初中级</span>
+      </div>
+      <p class="objective">把 Multi-Agent 理解成“多个有角色、有工具、有通信协议的 AI 工作者协作完成任务”。本页用一个可调模拟器展示：什么时候多智能体有价值，什么时候反而会增加沟通成本。</p>
+    </header>
+
+    <nav class="tabs" aria-label="Lesson modes">
+      <button class="tab" aria-selected="true" data-mode="concept">Concept</button>
+      <button class="tab" aria-selected="false" data-mode="play">Play</button>
+      <button class="tab" aria-selected="false" data-mode="check">Check</button>
+      <button class="tab" aria-selected="false" data-mode="recap">Recap</button>
+    </nav>
+
+    <main>
+      <div class="workspace">
+        <section class="panel visual">
+          <div class="mode active" id="concept">
+            <h2>一句话直觉</h2>
+            <p>Single-Agent 像一个全能助手自己规划、执行、检查；Multi-Agent 像一个小团队：Planner 负责拆任务，Researcher 查资料，Builder 产出，Critic 挑错，Synthesizer 汇总。关键不是“人多”，而是角色分工、共享上下文和反馈回路是否真的降低了复杂度。</p>
+            <div class="concept-grid">
+              <div class="mini-card">
+                <strong>角色 Role</strong>
+                <p>每个 Agent 有不同目标、提示词、工具权限和评价标准。角色越清晰，协作越容易稳定。</p>
+              </div>
+              <div class="mini-card">
+                <strong>通信 Message</strong>
+                <p>Agent 之间通过结构化消息传递计划、证据、代码、评审意见。通信太少会断层，太多会变慢。</p>
+              </div>
+              <div class="mini-card">
+                <strong>协调 Orchestration</strong>
+                <p>系统需要决定谁先做、谁复核、什么时候停止。多智能体的核心工程难点在这里。</p>
+              </div>
+            </div>
+            <div class="stage">
+              <strong>什么时候适合 Multi-Agent？</strong>
+              <p>任务需要多种能力、可并行处理、需要独立评审、或者失败成本较高时，多智能体更有价值。简单问答、短文本改写、单步工具调用通常不需要。</p>
+            </div>
+          </div>
+
+          <div class="mode" id="play">
+            <h2>模拟一个 AI 小队如何协作</h2>
+            <div class="diagram-wrap">
+              <svg class="agent-map" viewBox="0 0 820 500" role="img" aria-label="Multi-agent collaboration graph">
+                <defs>
+                  <marker id="arrow" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto" markerUnits="strokeWidth">
+                    <path d="M0,0 L0,6 L9,3 z" fill="currentColor"></path>
+                  </marker>
+                </defs>
+                <path class="flow" data-flow="0" d="M160 250 C220 140, 300 105, 390 118"></path>
+                <path class="flow" data-flow="1" d="M160 250 C260 250, 300 250, 390 250"></path>
+                <path class="flow" data-flow="2" d="M160 250 C220 360, 300 392, 390 382"></path>
+                <path class="flow" data-flow="3" d="M480 118 C570 138, 612 178, 660 238"></path>
+                <path class="flow" data-flow="4" d="M480 250 C560 250, 596 250, 660 250"></path>
+                <path class="flow" data-flow="5" d="M480 382 C570 358, 615 314, 660 262"></path>
+                <path class="flow" data-flow="6" d="M660 238 C590 108, 430 74, 160 238"></path>
+
+                <circle class="agent-node planner active" data-agent="Planner" cx="160" cy="250" r="58"></circle>
+                <circle class="agent-node researcher" data-agent="Researcher" cx="435" cy="118" r="54"></circle>
+                <circle class="agent-node builder" data-agent="Builder" cx="435" cy="250" r="54"></circle>
+                <circle class="agent-node critic" data-agent="Critic" cx="435" cy="382" r="54"></circle>
+                <circle class="agent-node synthesizer" data-agent="Synthesizer" cx="680" cy="250" r="62"></circle>
+
+                <text class="node-label" x="160" y="242">Planner</text>
+                <text class="node-sub" x="160" y="264">拆解任务</text>
+                <text class="node-label" x="435" y="110">Researcher</text>
+                <text class="node-sub" x="435" y="132">找证据</text>
+                <text class="node-label" x="435" y="242">Builder</text>
+                <text class="node-sub" x="435" y="264">生成方案</text>
+                <text class="node-label" x="435" y="374">Critic</text>
+                <text class="node-sub" x="435" y="396">找问题</text>
+                <text class="node-label" x="680" y="242">Synthesizer</text>
+                <text class="node-sub" x="680" y="264">汇总交付</text>
+              </svg>
+              <div class="message-log" id="messageLog"></div>
+            </div>
+          </div>
+
+          <div class="mode" id="check">
+            <h2>快速检查</h2>
+            <div class="quiz" id="quiz"></div>
+          </div>
+
+          <div class="mode" id="recap">
+            <h2>你应该带走的模型</h2>
+            <ul class="recap-list">
+              <li>Multi-Agent 的本质是“分工 + 通信 + 协调 + 评审”，不是简单多开几个模型。</li>
+              <li>它适合复杂、可拆分、需要多视角或高可靠性的任务；简单任务会被通信成本拖慢。</li>
+              <li>工程上最重要的不是 Agent 数量，而是角色边界、共享状态、停止条件、错误恢复和评价机制。</li>
+              <li>一个好用的多智能体系统通常有 orchestrator：它像项目经理一样决定下一步由谁做。</li>
+            </ul>
+            <div class="stage">
+              <strong>下一步可以学</strong>
+              <p>Agentic workflow、tool calling、memory、planner-executor、critic loop、swarm、hierarchical agents、multi-agent evaluation。</p>
+            </div>
+          </div>
+        </section>
+
+        <aside class="panel side">
+          <h2>实验控制台</h2>
+          <div class="control">
+            <label for="complexity">任务复杂度 <span id="complexityValue">65%</span></label>
+            <input id="complexity" type="range" min="0" max="100" value="65">
+          </div>
+          <div class="control">
+            <label for="coordination">协作强度 <span id="coordinationValue">55%</span></label>
+            <input id="coordination" type="range" min="0" max="100" value="55">
+          </div>
+          <div class="control">
+            <label for="review">评审严格度 <span id="reviewValue">45%</span></label>
+            <input id="review" type="range" min="0" max="100" value="45">
+          </div>
+          <div class="toggle-row">
+            <button class="toggle" id="memoryToggle" aria-pressed="true">共享记忆</button>
+            <button class="toggle" id="toolsToggle" aria-pressed="true">工具调用</button>
+          </div>
+          <div class="metric">
+            <div>
+              <span>产出质量</span>
+              <strong id="quality">0.72</strong>
+            </div>
+            <div>
+              <span>协调成本</span>
+              <strong id="cost">0.46</strong>
+            </div>
+          </div>
+          <p class="live-note" id="liveNote">调节滑块，观察多智能体系统什么时候变聪明，什么时候只是变复杂。</p>
+          <div class="action-row">
+            <button class="button" id="stepBtn">下一步</button>
+            <button class="button secondary" id="autoBtn">自动演示</button>
+            <button class="button secondary" id="resetBtn">重置</button>
+          </div>
+        </aside>
+      </div>
+    </main>
+  </div>
+
+  <script>
+    const tabs = Array.from(document.querySelectorAll(".tab"));
+    const modes = Array.from(document.querySelectorAll(".mode"));
+    const complexity = document.querySelector("#complexity");
+    const coordination = document.querySelector("#coordination");
+    const review = document.querySelector("#review");
+    const memoryToggle = document.querySelector("#memoryToggle");
+    const toolsToggle = document.querySelector("#toolsToggle");
+    const quality = document.querySelector("#quality");
+    const cost = document.querySelector("#cost");
+    const liveNote = document.querySelector("#liveNote");
+    const messageLog = document.querySelector("#messageLog");
+    const stepBtn = document.querySelector("#stepBtn");
+    const autoBtn = document.querySelector("#autoBtn");
+    const resetBtn = document.querySelector("#resetBtn");
+    const nodes = Array.from(document.querySelectorAll(".agent-node"));
+    const flows = Array.from(document.querySelectorAll(".flow"));
+    const valueLabels = {
+      complexity: document.querySelector("#complexityValue"),
+      coordination: document.querySelector("#coordinationValue"),
+      review: document.querySelector("#reviewValue")
+    };
+
+    const steps = [
+      {
+        agent: "Planner",
+        flow: 0,
+        text: "Planner 把目标拆成子任务：查资料、生成方案、独立评审、最后汇总。"
+      },
+      {
+        agent: "Researcher",
+        flow: 3,
+        text: "Researcher 收集证据和约束，减少 Builder 靠猜的概率。"
+      },
+      {
+        agent: "Builder",
+        flow: 4,
+        text: "Builder 基于计划和证据产出初版方案、代码或答案。"
+      },
+      {
+        agent: "Critic",
+        flow: 5,
+        text: "Critic 从错误、遗漏、风险和测试角度给出反馈。"
+      },
+      {
+        agent: "Synthesizer",
+        flow: 6,
+        text: "Synthesizer 合并结果，并决定是否需要返工或可以交付。"
+      }
+    ];
+
+    const quiz = [
+      {
+        question: "Multi-Agent 最核心的价值通常是什么？",
+        answers: ["让页面看起来更复杂", "通过分工和反馈处理复杂任务", "保证每个问题都更快"],
+        correct: 1
+      },
+      {
+        question: "什么时候不太适合使用 Multi-Agent？",
+        answers: ["任务很简单且单步可完成", "任务需要独立评审", "任务可以拆成多个专业步骤"],
+        correct: 0
+      },
+      {
+        question: "Critic Agent 的主要作用是什么？",
+        answers: ["生成最终 UI 配色", "发现错误、遗漏和风险", "替代所有工具调用"],
+        correct: 1
+      },
+      {
+        question: "多智能体系统常见的工程风险是什么？",
+        answers: ["通信成本和状态不一致", "模型永远不会犯错", "不需要停止条件"],
+        correct: 0
+      }
+    ];
+
+    let currentStep = 0;
+    let autoTimer = null;
+
+    function setMode(name) {
+      tabs.forEach((tab) => tab.setAttribute("aria-selected", String(tab.dataset.mode === name)));
+      modes.forEach((mode) => mode.classList.toggle("active", mode.id === name));
+    }
+
+    function scoreState() {
+      const c = Number(complexity.value) / 100;
+      const o = Number(coordination.value) / 100;
+      const r = Number(review.value) / 100;
+      const memory = memoryToggle.getAttribute("aria-pressed") === "true" ? 0.1 : -0.08;
+      const tools = toolsToggle.getAttribute("aria-pressed") === "true" ? 0.12 : -0.05;
+      const usefulCollab = c * 0.45 + o * 0.28 + r * 0.18 + memory + tools;
+      const overhead = Math.max(0.08, o * 0.35 + r * 0.22 + (1 - c) * 0.25 - (memory > 0 ? 0.04 : 0));
+      return {
+        q: Math.max(0.05, Math.min(0.98, usefulCollab - overhead * 0.2)),
+        cost: Math.max(0.05, Math.min(0.98, overhead))
+      };
+    }
+
+    function updateControls() {
+      valueLabels.complexity.textContent = `${complexity.value}%`;
+      valueLabels.coordination.textContent = `${coordination.value}%`;
+      valueLabels.review.textContent = `${review.value}%`;
+      const scores = scoreState();
+      quality.textContent = scores.q.toFixed(2);
+      cost.textContent = scores.cost.toFixed(2);
+      nodes.forEach((node) => {
+        const scale = 1 + scores.q * 0.06;
+        node.style.transformOrigin = "center";
+        node.style.transform = `scale(${scale})`;
+      });
+      if (scores.q > 0.76 && scores.cost < 0.62) {
+        liveNote.textContent = "这是 Multi-Agent 比较舒服的区间：任务复杂度足够高，协作和评审提升了质量，成本还没有压过收益。";
+      } else if (scores.cost > scores.q) {
+        liveNote.textContent = "这里出现了典型问题：协作流程太重，Agent 之间传消息、等待和返工的成本超过了收益。";
+      } else if (Number(complexity.value) < 35) {
+        liveNote.textContent = "任务太简单时，多智能体常常不划算。一个清晰的 Single-Agent 流程可能更快。";
+      } else {
+        liveNote.textContent = "系统有一定收益，但还需要优化角色边界、共享记忆和停止条件，避免反复循环。";
+      }
+    }
+
+    function renderStep() {
+      const step = steps[currentStep];
+      nodes.forEach((node) => node.classList.toggle("active", node.dataset.agent === step.agent));
+      flows.forEach((flow) => flow.classList.toggle("active", Number(flow.dataset.flow) === step.flow));
+      const item = document.createElement("div");
+      item.className = "message";
+      item.innerHTML = `<b>${step.agent}</b><span>${step.text}</span>`;
+      messageLog.prepend(item);
+      while (messageLog.children.length > 4) {
+        messageLog.removeChild(messageLog.lastElementChild);
+      }
+      currentStep = (currentStep + 1) % steps.length;
+    }
+
+    function renderQuiz() {
+      const root = document.querySelector("#quiz");
+      root.innerHTML = "";
+      quiz.forEach((item, index) => {
+        const box = document.createElement("section");
+        box.className = "question";
+        const title = document.createElement("strong");
+        title.textContent = `${index + 1}. ${item.question}`;
+        const answers = document.createElement("div");
+        answers.className = "answers";
+        item.answers.forEach((answer, answerIndex) => {
+          const button = document.createElement("button");
+          button.className = "answer";
+          button.textContent = answer;
+          button.addEventListener("click", () => {
+            Array.from(answers.children).forEach((child) => child.classList.remove("correct", "wrong"));
+            button.classList.add(answerIndex === item.correct ? "correct" : "wrong");
+          });
+          answers.appendChild(button);
+        });
+        box.append(title, answers);
+        root.appendChild(box);
+      });
+    }
+
+    function togglePressed(button) {
+      const next = button.getAttribute("aria-pressed") !== "true";
+      button.setAttribute("aria-pressed", String(next));
+      updateControls();
+    }
+
+    tabs.forEach((tab) => tab.addEventListener("click", () => setMode(tab.dataset.mode)));
+    [complexity, coordination, review].forEach((input) => input.addEventListener("input", updateControls));
+    memoryToggle.addEventListener("click", () => togglePressed(memoryToggle));
+    toolsToggle.addEventListener("click", () => togglePressed(toolsToggle));
+    stepBtn.addEventListener("click", () => {
+      setMode("play");
+      renderStep();
+    });
+    autoBtn.addEventListener("click", () => {
+      setMode("play");
+      if (autoTimer) {
+        clearInterval(autoTimer);
+        autoTimer = null;
+        autoBtn.textContent = "自动演示";
+        return;
+      }
+      renderStep();
+      autoTimer = setInterval(renderStep, 1200);
+      autoBtn.textContent = "暂停演示";
+    });
+    resetBtn.addEventListener("click", () => {
+      complexity.value = 65;
+      coordination.value = 55;
+      review.value = 45;
+      memoryToggle.setAttribute("aria-pressed", "true");
+      toolsToggle.setAttribute("aria-pressed", "true");
+      currentStep = 0;
+      messageLog.innerHTML = "";
+      flows.forEach((flow) => flow.classList.remove("active"));
+      nodes.forEach((node) => node.classList.toggle("active", node.dataset.agent === "Planner"));
+      updateControls();
+    });
+
+    renderQuiz();
+    updateControls();
+    renderStep();
+  </script>
+</body>
+</html>
